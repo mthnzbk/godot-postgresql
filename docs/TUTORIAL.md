@@ -1,46 +1,48 @@
-# GodotPostgreSQL Detaylı Kurulum ve Kullanım Rehberi (Tutorial)
+# GodotPostgreSQL Installation & Usage Tutorial
 
-Bu rehber, **GodotPostgreSQL** GDExtension eklentisini hazır binary dosyalarıyla projenize nasıl kuracağınızı, GDScript üzerinden tüm özelliklerini nasıl kullanacağınızı ve **Windows / Linux Headless Dedicated Server** ortamında üretime nasıl alacağınızı adım adım anlatır.
+> **Language:** **English** | [Türkçe](TUTORIALtr.md)
 
----
-
-## İçindekiler
-
-1. [Gereksinimler](#1-gereksinimler)
-2. [Hazır Binary ile Kurulum](#2-hazır-binary-ile-kurulum)
-3. [PostgreSQL Veritabanı Hazırlama (Lokal Test)](#3-postgresql-veritabanı-hazırlama-lokal-test)
-4. [Autoload (Singleton) ile Global Veritabanı Yöneticisi](#4-autoload-singleton-ile-global-veritabanı-yöneticisi)
-5. [Asenkron (`await`) ve Senkron Sorgular](#5-asenkron-await-ve-senkron-sorgular)
-6. [Parametreli Sorgular ve SQL Injection Koruması](#6-parametreli-sorgular-ve-sql-injection-koruması)
-7. [JSONB, Array, UUID, Bytea ve Tarih Tipleri](#7-jsonb-array-uuid-bytea-ve-tarih-tipleri)
-8. [Hata Yönetimi ve PostgreSQL SQLSTATE Kodları](#8-hata-yönetimi-ve-postgresql-sqlstate-kodları)
-9. [ACID Transaction Kullanımı (Altın / Envanter Transferi)](#9-acid-transaction-kullanımı-altın--envanter-transferi)
-10. [Gerçek Zamanlı `LISTEN / NOTIFY` (Çoklu Sunucu İletişimi)](#10-gerçek-zamanlı-listen--notify-çoklu-sunucu-i̇letişimi)
-11. [SSL / TLS Bağlantı Ayarları (Bulut Veritabanları: Supabase, Neon, RDS)](#11-ssl--tls-bağlantı-ayarları-bulut-veritabanları-supabase-neon-rds)
-12. [Linux ve Windows Headless Dedicated Server Kurulumu](#12-linux-ve-windows-headless-dedicated-server-kurulumu)
-13. [Export (Dışa Aktarma) Ayarları](#13-export-dışa-aktarma-ayarları)
-14. [Performans İpuçları ve En İyi Uygulamalar](#14-performans-i̇puçları-ve-en-i̇yi-uygulamalar)
-15. [Sık Karşılaşılan Sorunlar (Troubleshooting)](#15-sık-karşılaşılan-sorunlar-troubleshooting)
+This step-by-step guide walks through installing the prebuilt **GodotPostgreSQL** GDExtension addon, using all of its GDScript features, and deploying it on **Windows & Linux Headless Dedicated Servers**.
 
 ---
 
-## 1. Gereksinimler
+## Table of Contents
 
-- **Godot 4.2 veya üzeri** (4.2, 4.3, 4.4, 4.5, 4.6+ — standart GDScript sürümü yeterlidir, .NET gerekmez).
-- **İşletim Sistemi:** Windows 64-bit (`x86_64`) veya Linux 64-bit (`x86_64`).
-- **PostgreSQL 12+** (yerel kurulum, Docker veya Supabase / Neon / AWS RDS gibi yönetilen bir servis).
-- Harici bir `libpq.dll`, `libpq.so` veya OpenSSL kurulumu **gerekmez**.
+1. [Requirements](#1-requirements)
+2. [Installing the Prebuilt Binary](#2-installing-the-prebuilt-binary)
+3. [Spinning Up a Local PostgreSQL Database](#3-spinning-up-a-local-postgresql-database)
+4. [Global Database Manager (Autoload Singleton)](#4-global-database-manager-autoload-singleton)
+5. [Async (`await`) vs Sync Queries](#5-async-await-vs-sync-queries)
+6. [Parameterized Queries & SQL Injection Protection](#6-parameterized-queries--sql-injection-protection)
+7. [Working with JSONB, Arrays, UUID, BYTEA, and Timestamps](#7-working-with-jsonb-arrays-uuid-bytea-and-timestamps)
+8. [Error Handling & PostgreSQL SQLSTATE Codes](#8-error-handling--postgresql-sqlstate-codes)
+9. [ACID Transactions (Atomic Transfers)](#9-acid-transactions-atomic-transfers)
+10. [Real-Time `LISTEN / NOTIFY` (Cross-Server Pub/Sub)](#10-real-time-listen--notify-cross-server-pubsub)
+11. [SSL / TLS Setup (Supabase, Neon, AWS RDS)](#11-ssl--tls-setup-supabase-neon-aws-rds)
+12. [Running on Linux & Windows Headless Dedicated Servers](#12-running-on-linux--windows-headless-dedicated-servers)
+13. [Export Settings](#13-export-settings)
+14. [Performance Tips & Best Practices](#14-performance-tips--best-practices)
+15. [Troubleshooting](#15-troubleshooting)
 
 ---
 
-## 2. Hazır Binary ile Kurulum
+## 1. Requirements
 
-### Adım 1: Addon klasörünü projenize kopyalayın
+- **Godot 4.2 or newer** (4.2, 4.3, 4.4, 4.5, 4.6+ — standard GDScript build; .NET is not required).
+- **Platform:** Windows 64-bit (`x86_64`) or Linux 64-bit (`x86_64`).
+- **PostgreSQL 12+** (local installation, Docker container, or a managed provider such as Supabase, Neon, AWS RDS, or Render).
+- **No external runtime libraries required** (`libpq.dll`, `libpq.so`, and OpenSSL are NOT needed).
 
-Depodaki (veya Release ZIP dosyasındaki) `addons/godot_postgresql` klasörünü projenizin kök dizinindeki `addons/` klasörünün içine kopyalayın:
+---
+
+## 2. Installing the Prebuilt Binary
+
+### Step 1: Extract the addon into your project
+
+Download `GodotPostgreSQL-vX.Y.Z-addon.zip` from [GitHub Releases](https://github.com/mthnzbk/godot-postgresql/releases/latest) and extract it into your Godot project root so that `addons/godot_postgresql/` sits next to `project.godot`:
 
 ```text
-OyunProjem/
+MyGodotProject/
 ├── project.godot
 ├── scenes/
 └── addons/
@@ -55,17 +57,17 @@ OyunProjem/
                 └── godot_postgresql.dll
 ```
 
-### Adım 2: Godot Editor'ü yeniden başlatın
+### Step 2: Restart the Godot Editor
 
-1. Godot Editor'ü kapatın ve projenizi tekrar açın.
-2. Herhangi bir `.gd` dosyasında `PostgresClient` yazmaya başladığınızda otomatik tamamlamanın geldiğini göreceksiniz.
-3. Hazır demoyu denemek isterseniz bu deponun kendisini doğrudan Godot 4'te açabilir ve `demo/main.tscn` sahnesini çalıştırabilirsiniz.
+1. Close and reopen your project in Godot 4.
+2. Start typing `PostgresClient` in any GDScript file — autocompletion and documentation will appear automatically.
+3. To try the included demo immediately, you can open this repository directly in Godot 4 and run `demo/main.tscn`.
 
 ---
 
-## 3. PostgreSQL Veritabanı Hazırlama (Lokal Test)
+## 3. Spinning Up a Local PostgreSQL Database
 
-Lokal test için Docker kullanıyorsanız tek komutla bir PostgreSQL sunucusu başlatabilirsiniz:
+If you have Docker installed, you can launch a local test PostgreSQL instance with one command:
 
 ```bash
 docker run --name godot-pg \
@@ -76,7 +78,7 @@ docker run --name godot-pg \
   -d postgres:16
 ```
 
-Bağlantı URL'niz şu olacaktır:
+Your local connection URL will be:
 
 ```text
 postgresql://postgres:postgres@127.0.0.1:5432/gamedb?sslmode=disable
@@ -84,14 +86,14 @@ postgresql://postgres:postgres@127.0.0.1:5432/gamedb?sslmode=disable
 
 ---
 
-## 4. Autoload (Singleton) ile Global Veritabanı Yöneticisi
+## 4. Global Database Manager (Autoload Singleton)
 
-Gerçek projelerde ve dedicated sunucularda en temiz yöntem `PostgresClient`'ı bir **Autoload** (örneğin `DB`) içinde yönetmektir. Böylece:
+For games and dedicated servers, the cleanest architecture is managing a single `PostgresClient` inside an **Autoload** (e.g., `DB`):
 
-- Uygulama boyunca tek bir bağlantı havuzu (connection pool) paylaşılır.
-- `PostgresClient` sahne ağacında bulunduğu için `_process()` her karede otomatik olarak çalışır ve tamamlanan `*_async()` görevlerinin `completed` sinyallerini Godot ana iş parçacığında güvenle tetikler.
+- One connection pool is shared across your entire application.
+- Because `PostgresClient` lives in the `SceneTree`, its `_process()` method runs every frame automatically and dispatches completed `*_async()` signals safely on the Godot main thread (in both GUI and `--headless` builds).
 
-### `autoload/db.gd` dosyası oluşturun:
+### Create `autoload/db.gd`:
 
 ```gdscript
 extends Node
@@ -105,14 +107,14 @@ func _ready() -> void:
 	add_child(client)
 
 	client.query_error.connect(func(msg: String, code: String) -> void:
-		push_error("[DB] SQL Hatası [%s]: %s" % [code, msg])
+		push_error("[DB] SQL Error [%s]: %s" % [code, msg])
 	)
 
 
 func connect_from_env() -> bool:
 	var url := OS.get_environment("DATABASE_URL")
 	if url.is_empty():
-		push_error("[DB] DATABASE_URL ortam değişkeni tanımlı değil!")
+		push_error("[DB] DATABASE_URL environment variable is not set!")
 		return false
 
 	var res := client.connect_url(url, {
@@ -122,22 +124,22 @@ func connect_from_env() -> bool:
 		"application_name": "my_godot_server",
 	})
 	if not res.ok:
-		push_error("[DB] Bağlantı başarısız: %s" % res.error_message)
+		push_error("[DB] Connection failed: %s" % res.error_message)
 		return false
 
-	print("[DB] PostgreSQL bağlantısı hazır. Havuz: ", client.get_pool_status())
+	print("[DB] PostgreSQL ready. Pool status: ", client.get_pool_status())
 	return true
 ```
 
-Sonra **Project -> Project Settings -> Globals -> Autoload** ekranından `autoload/db.gd` dosyasını `DB` adıyla ekleyin.
+Register `autoload/db.gd` under **Project -> Project Settings -> Globals -> Autoload** with the name `DB`.
 
 ---
 
-## 5. Asenkron (`await`) ve Senkron Sorgular
+## 5. Async (`await`) vs Sync Queries
 
-### Ne zaman Asenkron (`*_async`) kullanmalı?
+### When to use Async (`*_async`)
 
-**Sunucu çalışırken ve oyun döngüsü içindeyken HER ZAMAN `*_async` kullanın.** Asenkron sorgular Tokio iş parçacıklarında yürütülür; ağ gecikmesi 50 ms olsa bile Godot sunucunuzun 60 FPS / 30 Hz fizik ve ağ tick döngüsü **sıfır takılma** ile devam eder.
+**Always use `*_async` during gameplay or live dedicated server operation.** Queries execute on the background Tokio worker pool, so even a 50 ms database round-trip causes **zero frame drops or server tick stalls**.
 
 ```gdscript
 func get_top_players() -> Array:
@@ -147,15 +149,15 @@ func get_top_players() -> Array:
 	).completed
 
 	if not res.ok:
-		push_error("Sorgu hatası: " + res.error_message)
+		push_error("Query failed: " + res.error_message)
 		return []
 
 	return res.rows
 ```
 
-### Ne zaman Senkron (`query`, `execute`, `batch_execute`) kullanmalı?
+### When to use Sync (`query`, `execute`, `batch_execute`)
 
-Sunucu **açılırken** (oyuncu kabul etmeden önce) tablo oluşturma / migration veya tek seferlik CLI script'leri için senkron metotlar pratiktir:
+Synchronous methods are convenient during **server boot** (before accepting players) for running schema migrations or in standalone CLI scripts:
 
 ```gdscript
 func run_migrations() -> bool:
@@ -173,10 +175,10 @@ func run_migrations() -> bool:
 	return res.ok
 ```
 
-### Tek Satır (`query_one_async`) ve Tek Değer (`scalar()`)
+### Single Row (`query_one_async`) and Single Value (`scalar()`)
 
 ```gdscript
-# Tek satır çekme (satır yoksa res.first() -> null döner)
+# Fetch at most one row (res.first() returns null if empty)
 var res: PostgresResult = await DB.client.query_one_async(
 	"SELECT id, username, score FROM players WHERE id = $1",
 	[player_id]
@@ -186,40 +188,39 @@ if res.ok and not res.is_empty():
 	var player: Dictionary = res.first()
 	print(player["username"])
 
-# Tek değer (COUNT, SUM, EXISTS gibi sorgular için)
+# Fetch a single scalar value (ideal for COUNT, SUM, EXISTS)
 var count_res: PostgresResult = await DB.client.query_one_async(
 	"SELECT COUNT(*) FROM players",
 	[]
 ).completed
 if count_res.ok:
 	var total: int = count_res.scalar()
-	print("Toplam oyuncu: ", total)
+	print("Total players: ", total)
 ```
 
 ---
 
-## 6. Parametreli Sorgular ve SQL Injection Koruması
+## 6. Parameterized Queries & SQL Injection Protection
 
-Kullanıcı girdilerini **ASLA** string birleştirme (`"WHERE name = '" + name + "'"`) ile SQL'e eklemeyin. Her zaman PostgreSQL'in `$1, $2, $3...` yer tutucularını ve ikinci parametre olarak bir GDScript `Array`'i kullanın:
+**Never** concatenate user input into SQL strings. Always use PostgreSQL positional placeholders (`$1, $2, $3...`) and pass values in the second `Array` argument:
 
 ```gdscript
-# GÜVENLİ (Önerilen)
+# SAFE (Always do this)
 var res: PostgresResult = await DB.client.query_one_async(
 	"INSERT INTO players (username, score) VALUES ($1, $2) RETURNING id",
 	[username, initial_score]
 ).completed
 ```
 
-Kütüphane, sorguyu `prepare_cached` ile önbelleğe alır ve PostgreSQL'in beklediği parametre tiplerine göre GDScript değerlerini otomatik dönüştürür.
+The extension prepares and caches each statement with `prepare_cached` and converts every GDScript `Variant` to the exact PostgreSQL type expected by that placeholder.
 
 ---
 
-## 7. JSONB, Array, UUID, Bytea ve Tarih Tipleri
+## 7. Working with JSONB, Arrays, UUID, BYTEA, and Timestamps
 
-Godot'daki yerleşik veri yapıları PostgreSQL tipleriyle doğrudan eşleşir:
+Native Godot collections map cleanly to rich PostgreSQL column types:
 
 ```gdscript
-# JSONB + TEXT[] + BYTEA + TIMESTAMPTZ örneği
 var inventory := {
 	"equipped": "iron_sword",
 	"slots": [
@@ -235,24 +236,24 @@ var res: PostgresResult = await DB.client.query_one_async("""
 	VALUES ($1, $2, $3, $4, $5)
 	RETURNING id, inventory, roles, avatar, last_seen
 """, [
-	"ahmet",
-	inventory,        # Dictionary -> JSONB
-	roles,            # Array      -> TEXT[]
+	"alex",
+	inventory,        # Dictionary      -> JSONB
+	roles,            # Array           -> TEXT[]
 	avatar_bytes,     # PackedByteArray -> BYTEA
 	Time.get_datetime_string_from_system(true, true) + "Z", # ISO-8601 -> TIMESTAMPTZ
 ]).completed
 
 if res.ok:
 	var row: Dictionary = res.first()
-	# JSONB otomatik olarak GDScript Dictionary olarak geri döner!
-	print("Kuşanılan eşya: ", row["inventory"]["equipped"])
-	# TEXT[] otomatik olarak GDScript Array olarak geri döner!
-	print("Roller: ", row["roles"])
-	# BYTEA otomatik olarak PackedByteArray olarak geri döner!
-	print("Avatar boyutu: ", (row["avatar"] as PackedByteArray).size())
+	# JSONB comes back as a native GDScript Dictionary
+	print("Equipped item: ", row["inventory"]["equipped"])
+	# TEXT[] comes back as a native GDScript Array
+	print("Roles: ", row["roles"])
+	# BYTEA comes back as a PackedByteArray
+	print("Avatar size: ", (row["avatar"] as PackedByteArray).size())
 ```
 
-`NULL` göndermek için diziye doğrudan `null` koyabilirsiniz:
+To bind SQL `NULL`, pass `null` directly in the parameter array:
 
 ```gdscript
 await DB.client.execute_async(
@@ -263,9 +264,9 @@ await DB.client.execute_async(
 
 ---
 
-## 8. Hata Yönetimi ve PostgreSQL SQLSTATE Kodları
+## 8. Error Handling & PostgreSQL SQLSTATE Codes
 
-Her `PostgresResult` nesnesi hem okunabilir hata mesajını hem de PostgreSQL'in standart **SQLSTATE** kodunu taşır. Örneğin `UNIQUE` kısıtı ihlalinde (`23505`) kullanıcıya özel bir mesaj gösterebilirsiniz:
+Every `PostgresResult` carries both a human-readable `error_message` and PostgreSQL's standard 5-character **SQLSTATE** `error_code`:
 
 ```gdscript
 var res: PostgresResult = await DB.client.execute_async(
@@ -276,22 +277,22 @@ var res: PostgresResult = await DB.client.execute_async(
 if not res.ok:
 	match res.error_code:
 		"23505": # unique_violation
-			print("Bu kullanıcı adı zaten alınmış!")
+			print("That username is already taken!")
 		"23503": # foreign_key_violation
-			print("Geçersiz referans kaydı!")
+			print("Referenced record does not exist!")
 		"22P02": # invalid_text_representation
-			print("Geçersiz veri formatı!")
+			print("Invalid input syntax!")
 		_:
-			push_error("Beklenmeyen DB hatası [%s]: %s (%s)" % [
+			push_error("Unexpected DB error [%s]: %s (%s)" % [
 				res.error_code, res.error_message, res.error_detail
 			])
 ```
 
 ---
 
-## 9. ACID Transaction Kullanımı (Altın / Envanter Transferi)
+## 9. ACID Transactions (Atomic Transfers)
 
-Bir işlemin ya hep birlikte başarılı olması ya da tamamen geri alınması gerektiğinde `PostgresTransaction` kullanın:
+Use `PostgresTransaction` whenever multiple statements must succeed or fail together:
 
 ```gdscript
 func transfer_gold(sender_id: int, receiver_id: int, amount: int) -> bool:
@@ -300,10 +301,10 @@ func transfer_gold(sender_id: int, receiver_id: int, amount: int) -> bool:
 
 	var tx: PostgresTransaction = DB.client.begin_transaction()
 	if not tx.is_active():
-		push_error("Transaction başlatılamadı: " + tx.get_error())
+		push_error("Could not begin transaction: " + tx.get_error())
 		return false
 
-	# 1. Gönderenin bakiyesini atomik olarak kontrol edip düş
+	# 1. Atomically verify balance and debit sender
 	var debit: PostgresResult = await tx.query_one_async(
 		"UPDATE players SET coins = coins - $1 WHERE id = $2 AND coins >= $1 RETURNING coins",
 		[amount, sender_id]
@@ -313,7 +314,7 @@ func transfer_gold(sender_id: int, receiver_id: int, amount: int) -> bool:
 		await tx.rollback_async().completed
 		return false
 
-	# 2. Alıcının bakiyesini artır
+	# 2. Credit receiver
 	var credit: PostgresResult = await tx.execute_async(
 		"UPDATE players SET coins = coins + $1 WHERE id = $2",
 		[amount, receiver_id]
@@ -323,18 +324,18 @@ func transfer_gold(sender_id: int, receiver_id: int, amount: int) -> bool:
 		await tx.rollback_async().completed
 		return false
 
-	# 3. Onayla (COMMIT)
+	# 3. Commit
 	var commit_res: PostgresResult = await tx.commit_async().completed
 	return commit_res.ok
 ```
 
-> **Güvenlik Ağı:** Kodunuzda bir erken `return` unutulur ve `tx` nesnesi `commit()` çağrılmadan bellekten silinirse, arka plandaki Rust worker'ı bağlantıyı havuza iade etmeden önce otomatik olarak `ROLLBACK` çalıştırır.
+> **Automatic Rollback Safety Net:** If a `PostgresTransaction` reference is dropped without calling `commit()` / `commit_async()`, the background Rust worker automatically executes `ROLLBACK` before returning the connection to the pool.
 
 ---
 
-## 10. Gerçek Zamanlı `LISTEN / NOTIFY` (Çoklu Sunucu İletişimi)
+## 10. Real-Time `LISTEN / NOTIFY` (Cross-Server Pub/Sub)
 
-Birden fazla Godot headless sunucusu çalıştırıyorsanız (örneğin 4 ayrı bölge sunucusu), Redis kurmadan doğrudan PostgreSQL `LISTEN / NOTIFY` ile sunucular arası anlık mesajlaşma yapabilirsiniz:
+If you run multiple headless Godot server instances (e.g., regional shards), you can broadcast real-time events across servers using PostgreSQL's built-in `LISTEN / NOTIFY` — no Redis required:
 
 ```gdscript
 var listener: PostgresListener
@@ -345,19 +346,19 @@ func setup_pubsub(db_url: String) -> void:
 
 	listener.notification_received.connect(func(channel: String, payload: String, pid: int) -> void:
 		var data = JSON.parse_string(payload)
-		print("[%s] Yeni bildirim (PID %d): %s" % [channel, pid, data])
+		print("[%s] Notification (PID %d): %s" % [channel, pid, data])
 	)
 
 	listener.disconnected.connect(func(reason: String) -> void:
-		push_warning("Listener bağlantısı koptu: " + reason)
-		# Burada yeniden bağlanma zamanlayıcısı koyabilirsiniz
+		push_warning("Listener disconnected: " + reason)
+		# Schedule reconnect logic here
 	)
 
 	var res := listener.start_listening(db_url, PackedStringArray(["global_chat", "matchmaking"]), {})
 	if not res.ok:
-		push_error("LISTEN başlatılamadı: " + res.error_message)
+		push_error("Failed to start LISTEN: " + res.error_message)
 
-# Başka bir sunucudan veya istemciden mesaj göndermek:
+# Send a notification from any server instance:
 func send_global_announcement(message: String) -> void:
 	var payload := JSON.stringify({"type": "announcement", "text": message})
 	await DB.client.execute_async(
@@ -368,18 +369,18 @@ func send_global_announcement(message: String) -> void:
 
 ---
 
-## 11. SSL / TLS Bağlantı Ayarları (Bulut Veritabanları: Supabase, Neon, RDS)
+## 11. SSL / TLS Setup (Supabase, Neon, AWS RDS)
 
-Kütüphane saf Rust **`rustls`** ile gelir; sistem OpenSSL sürümünden bağımsız olarak tüm bulut PostgreSQL sağlayıcılarıyla çalışır.
+TLS is powered by pure-Rust **`rustls`** with bundled Mozilla root certificates (`webpki-roots`), independent of system OpenSSL versions.
 
-| `ssl_mode` | Davranış | Ne zaman kullanılır? |
+| `ssl_mode` | Behavior | Recommended For |
 |---|---|---|
-| `"disable"` | Şifresiz düz TCP | Sadece `127.0.0.1` / lokal Docker geliştirme ortamı |
-| `"prefer"` | Sunucu destekliyorsa TLS, değilse düz TCP | Varsayılan güvenli mod |
-| `"require"` | Zorunlu TLS şifrelemesi (self-signed sertifikaları kabul eder) | Çoğu VPS / özel PostgreSQL sunucusu |
-| `"verify-full"` | Zorunlu TLS + kök CA ve alan adı doğrulaması | Üretim ortamı, Neon, Supabase, AWS RDS |
+| `"disable"` | Plain unencrypted TCP | `127.0.0.1` / local Docker development only |
+| `"prefer"` | Upgrades to TLS if supported, falls back to TCP | Default safe mode |
+| `"require"` | Mandatory TLS encryption (allows self-signed certs) | VPS / self-hosted PostgreSQL servers |
+| `"verify-full"` | Mandatory TLS + CA & hostname verification | Production cloud DBs (Neon, Supabase, AWS RDS) |
 
-### Örnek 1: Neon / Supabase / Render bağlantısı
+### Example 1: Neon / Supabase / Render
 
 ```gdscript
 var res: PostgresResult = await DB.client.connect_url_async(
@@ -388,7 +389,7 @@ var res: PostgresResult = await DB.client.connect_url_async(
 ).completed
 ```
 
-### Örnek 2: Özel CA sertifikası ile AWS RDS / Şirket İçi Sunucu
+### Example 2: Custom Root CA Certificate (AWS RDS / Private PKI)
 
 ```gdscript
 var res: PostgresResult = await DB.client.connect_url_async(
@@ -402,21 +403,20 @@ var res: PostgresResult = await DB.client.connect_url_async(
 
 ---
 
-## 12. Linux ve Windows Headless Dedicated Server Kurulumu
+## 12. Running on Linux & Windows Headless Dedicated Servers
 
-`PostgresClient` ve `PostgresListener` yalnızca `Node::_process` kullandığı için **ekran/GPU gerektirmeyen `--headless` sunucu modunda** hiçbir değişiklik yapmadan çalışır.
+Because `PostgresClient` and `PostgresListener` only depend on `Node::_process`, they work identically in **`--headless`** mode with no display server or GPU.
 
-### Linux Headless Sunucu (Ubuntu / Debian / VPS / Docker)
+### Linux Headless Server (Ubuntu / Debian / VPS / Docker)
 
-1. Export aldığınız Linux sunucu binary'si (`server.x86_64`) ile aynı klasörde `libgodot_postgresql.so` dosyasının bulunduğundan emin olun (Godot 4 export işlemi bunu otomatik yapar).
-2. Veritabanı URL'sini ortam değişkeniyle (asla kod içine gömmeden!) vererek başlatın:
+Pass credentials via environment variables (never hardcode passwords in exported PCKs):
 
 ```bash
-export DATABASE_URL="postgresql://gameserver:GUVENLI_SIFRE@db.example.com:5432/gamedb?sslmode=require"
+export DATABASE_URL="postgresql://gameserver:STRONG_PASSWORD@db.example.com:5432/gamedb?sslmode=require"
 ./server.x86_64 --headless
 ```
 
-#### Örnek `systemd` Servis Dosyası (`/etc/systemd/system/godot-server.service`)
+#### Example `systemd` Unit (`/etc/systemd/system/godot-server.service`)
 
 ```ini
 [Unit]
@@ -427,7 +427,7 @@ After=network.target postgresql.service
 Type=simple
 User=gameserver
 WorkingDirectory=/opt/godot-server
-Environment="DATABASE_URL=postgresql://gameserver:GUVENLI_SIFRE@127.0.0.1:5432/gamedb?sslmode=prefer"
+Environment="DATABASE_URL=postgresql://gameserver:STRONG_PASSWORD@127.0.0.1:5432/gamedb?sslmode=prefer"
 ExecStart=/opt/godot-server/server.x86_64 --headless
 Restart=always
 RestartSec=3
@@ -436,54 +436,54 @@ RestartSec=3
 WantedBy=multi-user.target
 ```
 
-### Windows Headless Sunucu (PowerShell)
+### Windows Headless Server (PowerShell)
 
 ```powershell
-$env:DATABASE_URL = "postgresql://gameserver:GUVENLI_SIFRE@127.0.0.1:5432/gamedb?sslmode=prefer"
+$env:DATABASE_URL = "postgresql://gameserver:STRONG_PASSWORD@127.0.0.1:5432/gamedb?sslmode=prefer"
 .\server.exe --headless
 ```
 
-### Godot Editör Olmadan Demo'yu Headless Test Etme
+### Testing the Included Demo Headlessly
 
 ```bash
 # Linux
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres" \
-  godot4 --headless --path /path/to/GodotPostgreSQL
+  godot4 --headless --path /path/to/godot-postgresql
 
 # Windows PowerShell
 $env:DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5432/postgres"
-godot --headless --path C:\path\to\GodotPostgreSQL
+godot --headless --path C:\path\to\godot-postgresql
 ```
 
 ---
 
-## 13. Export (Dışa Aktarma) Ayarları
+## 13. Export Settings
 
-Godot 4, `.gdextension` dosyasında listelenen platform binary'lerini export sırasında otomatik olarak çıktı klasörüne dahil eder:
+Godot 4 automatically bundles the matching platform binary listed in `godot_postgresql.gdextension`:
 
-- **Linux x86_64 Export:** `libgodot_postgresql.so` dosyasını otomatik kopyalar.
-- **Windows x86_64 Export:** `godot_postgresql.dll` dosyasını otomatik kopyalar.
-- **Headless Server Export:** Export penceresinde **Dedicated Server** preset'i veya `Export PCK/ZIP` + Linux/Windows template kullanırken `addons/godot_postgresql/godot_postgresql.gdextension` dosyasının hariç tutulmadığından emin olun.
-
----
-
-## 14. Performans İpuçları ve En İyi Uygulamalar
-
-1. **Tek bir `PostgresClient` (Autoload) kullanın:** Her sahne veya her oyuncu için yeni `PostgresClient` oluşturmayın. Havuz (`max_pool_size`) zaten eşzamanlı sorguları paylaştırır.
-2. **Havuz boyutunu sunucu kapasitesine göre ayarlayın:** Genellikle `max_pool_size = 16` ile `32` arası tek bir Godot sunucusu için fazlasıyla yeterlidir. Çok sayıda Godot sunucu örneği çalıştırıyorsanız PostgreSQL önüne **PgBouncer** koyabilirsiniz.
-3. **Ağır toplu yazmalarda Transaction kullanın:** 100 ayrı `INSERT` yerine tek bir `PostgresTransaction` içinde çalıştırmak veya `UNNEST($1::text[], $2::int[])` ile tek sorguda yazmak 10-50x hız kazandırır.
-4. **Dönüş değeri gerekmeyen sorgularda `execute_async` kullanın:** `INSERT/UPDATE/DELETE` (ve `RETURNING` olmayan) sorgularda `execute_async`, satır dönüştürme maliyeti olmadan sadece `affected_rows` döndürür.
-5. **Sahne ağacı olmadan kullanım:** Eğer `PostgresClient`'ı bir `Node` olarak `SceneTree`'ye eklemeden (ör. `MainLoop` / saf script) kullanırsanız, `*_async` görevlerinin sinyallerini tetiklemek için kendi döngünüzde `db.poll()` çağırmayı unutmayın.
+- **Linux x86_64 Export:** Automatically includes `libgodot_postgresql.so`.
+- **Windows x86_64 Export:** Automatically includes `godot_postgresql.dll`.
+- **Dedicated Server Export:** Make sure `addons/godot_postgresql/godot_postgresql.gdextension` is not excluded by custom export filters.
 
 ---
 
-## 15. Sık Karşılaşılan Sorunlar (Troubleshooting)
+## 14. Performance Tips & Best Practices
 
-| Sorun | Olası Neden ve Çözüm |
+1. **Share one `PostgresClient` (Autoload):** Do not create a new `PostgresClient` per player or scene. The internal pool (`max_pool_size`) handles concurrent requests efficiently.
+2. **Size your pool appropriately:** `max_pool_size = 16..32` is usually plenty for a single Godot server instance. If you run dozens of Godot server replicas, place **PgBouncer** in front of PostgreSQL.
+3. **Batch bulk writes:** Wrap bulk writes inside a single `PostgresTransaction` or pass arrays with `UNNEST($1::text[], $2::int[])` for 10–50× higher throughput.
+4. **Use `execute_async` when you don't need rows back:** Skips row-to-Dictionary conversion and returns only `affected_rows`.
+5. **Using without a SceneTree:** If you instantiate `PostgresClient` outside the `SceneTree` (e.g., custom `MainLoop`), call `db.poll()` periodically in your loop so `*_async` signals are dispatched.
+
+---
+
+## 15. Troubleshooting
+
+| Issue | Likely Cause & Fix |
 |---|---|
-| `Identifier "PostgresClient" not declared` | `addons/godot_postgresql/godot_postgresql.gdextension` dosyası doğru yerde değildir veya Godot Editor yeniden başlatılmamıştır. |
-| `Can't open dynamic library` (Linux) | `bin/linux/libgodot_postgresql.so` yolu eksik olabilir veya hedef Linux sisteminde çok eski bir `glibc` vardır (`ldd libgodot_postgresql.so` ile kontrol edin). |
-| `await db.query_async(...).completed` hiç bitmiyor | `PostgresClient` düğümü `add_child(db)` ile sahne ağacına eklenmemiş olabilir (eklenmezse `_process()` çalışmaz; ya `add_child(db)` yapın ya da manuel `db.poll()` çağırın). |
-| `Parameter count mismatch` | SQL'deki `$1, $2` sayısı ile `params` dizisinin uzunluğu eşleşmiyordur. |
-| `Pool connection error: timeout` | PostgreSQL sunucusuna ağ erişimi yoktur, güvenlik duvarı 5432 portunu engelliyordur veya `max_pool_size` dolmuştur (açık unutulmuş `PostgresTransaction` olup olmadığını kontrol edin). |
-| `SSL error` / `certificate verify failed` | Self-signed sertifika kullanan sunucularda `ssl_mode: "require"` kullanın veya özel CA dosyasını `ssl_root_cert` ile verin. |
+| `Identifier "PostgresClient" not declared` | Verify `addons/godot_postgresql/godot_postgresql.gdextension` is in the right folder and restart the Godot Editor. |
+| `Can't open dynamic library` (Linux) | Check that `libgodot_postgresql.so` is present next to the exported binary and inspect `ldd libgodot_postgresql.so` for glibc compatibility (built on Ubuntu 22.04 / glibc 2.35). |
+| `await db.query_async(...).completed` hangs forever | `PostgresClient` was not added to the SceneTree (`add_child(db)`), so `_process()` is not running. Either add it to the tree or call `db.poll()` manually. |
+| `Parameter count mismatch` | The number of `$1, $2...` placeholders in the SQL does not match the length of the `params` array. |
+| `Pool connection error: timeout` | PostgreSQL is unreachable on port 5432, blocked by a firewall, or all pool slots are held by unclosed `PostgresTransaction` instances. |
+| `SSL error` / `certificate verify failed` | Use `ssl_mode: "require"` for self-signed certificates, or pass the CA PEM path via `ssl_root_cert`. |

@@ -106,7 +106,7 @@ jobs:
           fi
 
           mkdir -p release_assets
-          zip -r "release_assets/${ZIP_NAME}" addons/godot_postgresql README.md LICENSE docs/
+          zip -r "release_assets/${ZIP_NAME}" addons/godot_postgresql README.md READMEtr.md LICENSE docs/
           cp addons/godot_postgresql/bin/linux/libgodot_postgresql.so release_assets/libgodot_postgresql.so
           cp addons/godot_postgresql/bin/windows/godot_postgresql.dll release_assets/godot_postgresql.dll
 

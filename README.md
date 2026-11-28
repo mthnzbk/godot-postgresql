@@ -1,36 +1,38 @@
 # GodotPostgreSQL
 
-**Godot 4 (GDScript)** için **Rust (`gdext` + `tokio-postgres` + `deadpool-postgres` + `rustls`)** ile geliştirilmiş, yüksek performanslı, **sıfır harici bağımlılıklı (zero external runtime dependency)** yerel (native) **PostgreSQL GDExtension** kütüphanesi.
+> **Language:** **English** | [Türkçe](READMEtr.md)
 
-Hem **Windows (x86_64)** hem de **Linux (x86_64)** üzerinde — **Editor**, **Desktop Export** ve **Headless Dedicated Server (`--headless`)** dahil — ek bir `libpq.dll` veya `OpenSSL` kurulumu gerektirmeden tek bir binary dosyasıyla çalışır.
+A high-performance, **zero-external-dependency** native **PostgreSQL GDExtension** for **Godot 4 (GDScript)** built in **Rust** (`gdext` + `tokio-postgres` + `deadpool-postgres` + `rustls`).
 
----
-
-## Özellikler
-
-- **Sıfır Harici Bağımlılık (Self-Contained Binary):** `libpq` veya sistem OpenSSL kurulumu gerektirmez. `addons/godot_postgresql/` klasörünü projenize kopyalamanız yeterlidir.
-- **GDScript için Tasarlandı:** Godot'nun standart (non-.NET) sürümünde doğrudan GDScript ile çalışır.
-- **Non-Blocking Asenkron Sorgular (`await`):** Arka planda çok iş parçacıklı (multi-threaded) **Tokio** runtime üzerinde çalışır; oyun döngüsünü veya headless sunucu tick'ini asla bloklamaz.
-- **Senkron Destek:** Sunucu başlangıç migration'ları veya basit script'ler için senkron (`query`, `execute`, `batch_execute`) metotlar da sunar.
-- **Bağlantı Havuzu (Connection Pooling):** `deadpool-postgres` ile otomatik bağlantı havuzu, yeniden kullanım ve havuz durum metrikleri (`get_pool_status()`).
-- **Otomatik Prepared Statement Önbelleği ve Tip Eşleştirme:** `prepare_cached` sayesinde GDScript `int`, `float`, `String`, `bool`, `Dictionary`, `Array`, `PackedByteArray` değerleri PostgreSQL'in `INT2/4/8`, `FLOAT4/8`, `NUMERIC`, `TEXT`, `BYTEA`, `JSON/JSONB`, `UUID`, `TIMESTAMP/TIMESTAMPTZ`, `DATE`, `TIME`, `ENUM` ve dizi (`TEXT[]`, `INT4[]`, vb.) tiplerine otomatik dönüştürülür. SQL Injection'a karşı `$1, $2, ...` parametre bağlama zorunludur.
-- **ACID Transaction (`PostgresTransaction`):** Senkron ve asenkron transaction desteği; `commit()` edilmeden nesne serbest bırakılırsa otomatik `ROLLBACK` güvenlik ağı.
-- **Gerçek Zamanlı `LISTEN / NOTIFY` (`PostgresListener`):** Birden fazla headless Godot sunucusu arasında anlık mesajlaşma, sohbet veya önbellek senkronizasyonu.
-- **Dahili TLS / SSL (`rustls`):** `disable`, `prefer`, `require` ve `verify-full` (özel CA PEM sertifikası dahil) modları; Supabase, Neon, AWS RDS, Render ve kendi sunucularınızla uyumlu.
-- **Godot 4.2+ Uyumlu:** `compatibility_minimum = "4.2"` ile Godot 4.2, 4.3, 4.4, 4.5, 4.6+ sürümlerinde sorunsuz çalışır.
+Works out of the box on both **Windows (`x86_64`)** and **Linux (`x86_64`)** — including the **Godot Editor**, **Desktop Exports**, and **Headless Dedicated Servers (`--headless`)** — as a single self-contained binary with **no `libpq.dll` or system OpenSSL required**.
 
 ---
 
-## Hızlı Kurulum (Hazır Binary ile)
+## Features
 
-Derleme yapmanıza gerek yoktur.
+- **Zero External Runtime Dependencies:** Pure Rust networking & TLS (`rustls` + `ring`). No `libpq`, no OpenSSL, and no VC++ Redistributable required — just copy `addons/godot_postgresql/` into your project.
+- **Built for GDScript:** Works directly with the standard (non-.NET) Godot 4 build from GDScript.
+- **Non-Blocking Async Queries (`await`):** Runs on a multi-threaded **Tokio** background runtime; never stalls the Godot main thread or headless server tick loop.
+- **Synchronous API Included:** Blocking `query`, `execute`, and `batch_execute` methods are also available for startup schema migrations and CLI scripts.
+- **Connection Pooling (`deadpool-postgres`):** Automatic connection reuse, timeouts, and live diagnostics via `get_pool_status()`.
+- **Prepared Statement Caching & Automatic Type Mapping:** Uses `prepare_cached` to automatically adapt GDScript `int`, `float`, `String`, `bool`, `Dictionary`, `Array`, and `PackedByteArray` parameters to exact PostgreSQL column types (`INT2/4/8`, `FLOAT4/8`, `NUMERIC`, `TEXT`, `BYTEA`, `JSON/JSONB`, `UUID`, `TIMESTAMP/TIMESTAMPTZ`, `DATE`, `TIME`, `ENUM`, and arrays like `TEXT[]`, `INT4[]`). Uses `$1, $2, ...` placeholders to prevent SQL injection.
+- **ACID Transactions (`PostgresTransaction`):** Both sync and async transaction operations with an automatic `ROLLBACK` safety net if dropped without committing.
+- **Real-Time `LISTEN / NOTIFY` (`PostgresListener`):** Cross-server pub/sub messaging, chat, matchmaking events, and cache invalidation across multiple headless Godot servers.
+- **Built-in TLS / SSL (`rustls`):** Supports `disable`, `prefer`, `require`, and `verify-full` (including custom PEM root CA certificates) for Supabase, Neon, AWS RDS, Render, and self-hosted PostgreSQL servers.
+- **Godot 4.2+ Compatible:** Built against `api-4-2` (`compatibility_minimum = "4.2"`), compatible with Godot 4.2, 4.3, 4.4, 4.5, 4.6+.
 
-### 1. Son Sürümü İndirin ve Projenize Çıkarın
+---
 
-[Releases](https://github.com/mthnzbk/godot-postgresql/releases/latest) sayfasından **`GodotPostgreSQL-vX.Y.Z-addon.zip`** dosyasını indirin ve ZIP içeriğini Godot projenizin kök dizinine çıkarın (veya bu depodaki `addons/godot_postgresql` klasörünü doğrudan kopyalayın):
+## Quick Installation (Prebuilt Binary)
+
+No compilation is required.
+
+### 1. Download the Latest Release
+
+Download **`GodotPostgreSQL-vX.Y.Z-addon.zip`** from the [Releases](https://github.com/mthnzbk/godot-postgresql/releases/latest) page and extract it into your Godot project root (or copy `addons/godot_postgresql/` directly from this repository):
 
 ```text
-Projeniz/
+YourProject/
 ├── project.godot
 └── addons/
     └── godot_postgresql/
@@ -44,9 +46,9 @@ Projeniz/
                 └── godot_postgresql.dll
 ```
 
-### 2. Godot'yu Yeniden Başlatın
+### 2. Restart Godot
 
-Godot Editor'ü kapatıp açtığınızda `godot_postgresql.gdextension` otomatik olarak yüklenir ve şu sınıflar GDScript'te hemen kullanılabilir hale gelir:
+Reopen your project in Godot 4. The `.gdextension` file loads automatically and exposes these classes directly to GDScript:
 
 - `PostgresClient` (`Node`)
 - `PostgresResult` (`RefCounted`)
@@ -54,11 +56,11 @@ Godot Editor'ü kapatıp açtığınızda `godot_postgresql.gdextension` otomati
 - `PostgresTransaction` (`RefCounted`)
 - `PostgresListener` (`Node`)
 
-> **Not:** `Project -> Project Settings -> Plugins` sekmesinden `GodotPostgreSQL` eklentisini etkinleştirmek opsiyoneldir; GDExtension sınıfları `.gdextension` dosyası sayesinde eklenti kapalı olsa bile otomatik yüklenir.
+> **Note:** Enabling `GodotPostgreSQL` under `Project -> Project Settings -> Plugins` is optional; GDExtension classes are registered automatically via `godot_postgresql.gdextension`.
 
 ---
 
-## 30 Saniyede Kullanım Örneği (GDScript)
+## 30-Second Example (GDScript)
 
 ```gdscript
 extends Node
@@ -66,13 +68,13 @@ extends Node
 var db: PostgresClient
 
 func _ready() -> void:
-	# 1. PostgresClient düğümünü sahne ağacına ekleyin (async task'lar _process ile işlenir)
+	# 1. Add PostgresClient to the SceneTree so _process() polls async tasks automatically
 	db = PostgresClient.new()
 	add_child(db)
 
-	# 2. PostgreSQL'e asenkron bağlanın
+	# 2. Connect asynchronously with a connection pool
 	var conn_res: PostgresResult = await db.connect_url_async(
-		"postgresql://postgres:sifre@127.0.0.1:5432/oyun_db?sslmode=prefer",
+		"postgresql://postgres:password@127.0.0.1:5432/gamedb?sslmode=prefer",
 		{
 			"max_pool_size": 16,
 			"connect_timeout_ms": 5000,
@@ -80,10 +82,10 @@ func _ready() -> void:
 	).completed
 
 	if not conn_res.ok:
-		push_error("Bağlantı hatası: " + conn_res.error_message)
+		push_error("Connection failed: " + conn_res.error_message)
 		return
 
-	# 3. Parametreli asenkron sorgu (SQL Injection korumalı)
+	# 3. Run a parameterized async query (SQL-injection safe)
 	var res: PostgresResult = await db.query_async(
 		"SELECT id, username, coins FROM players WHERE level >= $1 ORDER BY coins DESC LIMIT $2",
 		[10, 5]
@@ -91,82 +93,82 @@ func _ready() -> void:
 
 	if res.ok:
 		for row: Dictionary in res.rows:
-			print("Oyuncu: %s | Altın: %d" % [row["username"], row["coins"]])
+			print("Player: %s | Coins: %d" % [row["username"], row["coins"]])
 	else:
-		push_error("SQL Hatası [%s]: %s" % [res.error_code, res.error_message])
+		push_error("SQL Error [%s]: %s" % [res.error_code, res.error_message])
 ```
 
-> **Detaylı Adım Adım Rehber:** PostgreSQL kurulumu, Autoload mimarisi, JSONB/Array kullanımı, ACID transaction, `LISTEN/NOTIFY`, Linux & Windows **Headless Dedicated Server** çalıştırma ve export ayarları için **[docs/TUTORIAL.md](docs/TUTORIAL.md)** dosyasını inceleyin.
+> **Step-by-Step Guide:** For local PostgreSQL setup, Autoload architecture, JSONB & Arrays, SQLSTATE error handling, ACID transactions, `LISTEN / NOTIFY`, cloud SSL/TLS, and **Linux / Windows Headless Dedicated Server** deployment, see **[docs/TUTORIAL.md](docs/TUTORIAL.md)**.
 
 ---
 
-## Güvenlik Uyarısı
+## Security Notice
 
-PostgreSQL veritabanına **doğrudan bağlantı**, yalnızca güvenilir ortamlarda kullanılmalıdır:
+Direct PostgreSQL connections should **only** be used in trusted environments:
 
-- **Doğru kullanım:** Godot **Headless Dedicated Server**, yerel araçlar, şirket içi uygulamalar, tek oyunculu/LAN sunucuları.
-- **Yanlış kullanım:** Oyunculara dağıtılan istemci (client) oyun dosyalarının içine doğrudan veritabanı şifresi gömmek. İstemciler mutlaka kendi sunucunuz (Godot Dedicated Server veya bir HTTP/WebSocket API) üzerinden veritabanına erişmelidir.
+- **Recommended:** Godot **Headless Dedicated Servers**, internal tools, desktop apps, and local/LAN servers.
+- **Avoid:** Embedding database credentials directly inside distributed game client builds. Game clients should always talk to your authoritative server (a Godot Dedicated Server or a backend API) instead of connecting directly to PostgreSQL.
 
 ---
 
-## API Özeti
+## API Overview
 
 ### `PostgresClient` (extends `Node`)
 
-| Metot | Açıklama |
+| Method | Description |
 |---|---|
-| `connect_url(url, options)` | URL ile senkron bağlanır ve havuzu kurar (`SELECT 1` ile doğrular). Seçenek yoksa `{}` geçin. |
-| `connect_params(host, port, dbname, user, password, options)` | Ayrı parametrelerle senkron bağlanır. |
-| `connect_url_async(url, options)` | Ana iş parçacığını bloklamadan asenkron bağlanır. |
-| `disconnect_pool() -> void` | Bağlantı havuzunu güvenli biçimde kapatır. |
-| `is_connected_pool() -> bool` | Havuzun aktif olup olmadığını döndürür. |
-| `get_pool_status() -> Dictionary` | `connected`, `size`, `available`, `waiting`, `max_size` metriklerini döndürür. |
-| `ping() / ping_async()` | Sunucu bağlantısını `SELECT 1` ile test eder. |
-| `query(sql, params) -> PostgresResult` | Senkron `SELECT` / `RETURNING` sorgusu (parametre yoksa `[]`). |
-| `query_async(sql, params) -> PostgresTask` | Asenkron `SELECT` / `RETURNING` sorgusu (`await task.completed`). |
-| `query_one(sql, params) -> PostgresResult` | Senkron tek satır sorgusu (en fazla 1 satır). |
-| `query_one_async(sql, params) -> PostgresTask` | Asenkron tek satır sorgusu. |
-| `execute(sql, params) -> PostgresResult` | Senkron `INSERT/UPDATE/DELETE` (etkilenen satır sayısı `affected_rows`). |
-| `execute_async(sql, params) -> PostgresTask` | Asenkron `INSERT/UPDATE/DELETE`. |
-| `batch_execute(sql) / batch_execute_async(sql)` | Noktalı virgülle ayrılmış çoklu SQL çalıştırır (migration için ideal). |
-| `begin_transaction() -> PostgresTransaction` | Yeni bir ACID transaction başlatır (`BEGIN`). |
-| `poll() -> void` | Tamamlanan async görevlerin sinyallerini tetikler (`_process` otomatik çağırır). |
+| `connect_url(url, options) -> PostgresResult` | Connects synchronously using a PostgreSQL URL and verifies with `SELECT 1`. Pass `{}` for default options. |
+| `connect_params(host, port, dbname, user, password, options) -> PostgresResult` | Connects synchronously using individual connection parameters. |
+| `connect_url_async(url, options) -> PostgresTask` | Connects asynchronously without blocking the main thread. |
+| `disconnect_pool() -> void` | Closes the connection pool and releases all pooled connections. |
+| `is_connected_pool() -> bool` | Returns `true` if a connection pool is active. |
+| `get_pool_status() -> Dictionary` | Returns `{ connected, size, available, waiting, max_size }`. |
+| `ping() / ping_async()` | Verifies connectivity with `SELECT 1`. |
+| `query(sql, params) -> PostgresResult` | Synchronous `SELECT` / `RETURNING` query (pass `[]` if no parameters). |
+| `query_async(sql, params) -> PostgresTask` | Non-blocking `SELECT` / `RETURNING` query (`await task.completed`). |
+| `query_one(sql, params) -> PostgresResult` | Synchronous single-row query (returns at most 1 row). |
+| `query_one_async(sql, params) -> PostgresTask` | Asynchronous single-row query. |
+| `execute(sql, params) -> PostgresResult` | Synchronous `INSERT/UPDATE/DELETE` (row count in `affected_rows`). |
+| `execute_async(sql, params) -> PostgresTask` | Asynchronous `INSERT/UPDATE/DELETE`. |
+| `batch_execute(sql) / batch_execute_async(sql)` | Executes semicolon-separated SQL statements (ideal for schema migrations). |
+| `begin_transaction() -> PostgresTransaction` | Starts an ACID transaction (`BEGIN`) on a dedicated pooled connection. |
+| `poll() -> void` | Dispatches completed async task signals on the main thread (called automatically in `_process`). |
 
-**Sinyaller:** `connected()`, `disconnected()`, `query_error(error_message: String, error_code: String)`
+**Signals:** `connected()`, `disconnected()`, `query_error(error_message: String, error_code: String)`
 
-**Bağlantı Seçenekleri (`options: Dictionary`):**
-- `max_pool_size` (`int`, varsayılan `16`, aralık `1..1024`)
-- `connect_timeout_ms` (`int`, varsayılan `5000`)
-- `wait_timeout_ms` (`int`, varsayılan `10000`)
+**Connection `options` Dictionary Keys:**
+- `max_pool_size` (`int`, default `16`, range `1..1024`)
+- `connect_timeout_ms` (`int`, default `5000`)
+- `wait_timeout_ms` (`int`, default `10000`)
 - `ssl_mode` (`String`: `"disable"`, `"prefer"`, `"require"`, `"verify-full"`)
-- `ssl_root_cert` (`String`: özel CA sertifikası `.pem` dosya yolu)
-- `application_name` (`String`: PostgreSQL `pg_stat_activity` içinde görünecek ad)
+- `ssl_root_cert` (`String`: path to a custom PEM root CA certificate)
+- `application_name` (`String`: name shown in PostgreSQL `pg_stat_activity`)
 
 ### `PostgresResult` (extends `RefCounted`)
 
-- **Özellikler:** `ok: bool`, `rows: Array`, `columns: PackedStringArray`, `affected_rows: int`, `error_message: String`, `error_code: String` (PostgreSQL SQLSTATE örn. `"23505"`), `error_detail: String`
-- **Metotlar:** `is_ok()`, `is_empty()`, `row_count()`, `first() -> Variant`, `scalar() -> Variant`, `to_dict() -> Dictionary`
+- **Properties:** `ok: bool`, `rows: Array`, `columns: PackedStringArray`, `affected_rows: int`, `error_message: String`, `error_code: String` (PostgreSQL SQLSTATE, e.g. `"23505"`), `error_detail: String`
+- **Methods:** `is_ok()`, `is_empty()`, `row_count()`, `first() -> Variant`, `scalar() -> Variant`, `to_dict() -> Dictionary`
 
 ### `PostgresTask` (extends `RefCounted`)
 
-- **Sinyal:** `completed(result: PostgresResult)`
-- **Metotlar:** `is_done() -> bool`, `get_result() -> PostgresResult`, `wait() -> PostgresResult`
+- **Signal:** `completed(result: PostgresResult)`
+- **Methods:** `is_done() -> bool`, `get_result() -> PostgresResult`, `wait() -> PostgresResult`
 
 ### `PostgresTransaction` (extends `RefCounted`)
 
-- **Metotlar:** `is_active()`, `get_error()`, `query()`, `execute()`, `commit()`, `rollback()`, `query_async()`, `execute_async()`, `commit_async()`, `rollback_async()`
-- **Güvenlik:** Transaction `commit()` edilmeden nesne kapsam dışına çıkarsa otomatik olarak `ROLLBACK` yapılır.
+- **Methods:** `is_active()`, `get_error()`, `query()`, `execute()`, `commit()`, `rollback()`, `query_async()`, `execute_async()`, `commit_async()`, `rollback_async()`
+- **Safety:** Uncommitted transactions are automatically rolled back when dropped.
 
 ### `PostgresListener` (extends `Node`)
 
-- **Metotlar:** `start_listening(url, channels, options)`, `listen(channel)`, `unlisten(channel)`, `stop_listening()`, `is_listening()`, `poll()`
-- **Sinyaller:** `notification_received(channel: String, payload: String, process_id: int)`, `disconnected(reason: String)`
+- **Methods:** `start_listening(url, channels, options)`, `listen(channel)`, `unlisten(channel)`, `stop_listening()`, `is_listening()`, `poll()`
+- **Signals:** `notification_received(channel: String, payload: String, process_id: int)`, `disconnected(reason: String)`
 
 ---
 
-## Tip Eşleştirme Tablosu (PostgreSQL ↔ GDScript)
+## Type Mapping (PostgreSQL ↔ GDScript)
 
-| PostgreSQL Tipi | GDScript Tipi |
+| PostgreSQL Type | GDScript Type |
 |---|---|
 | `NULL` | `null` |
 | `BOOLEAN` | `bool` |
@@ -174,31 +176,31 @@ PostgreSQL veritabanına **doğrudan bağlantı**, yalnızca güvenilir ortamlar
 | `REAL` (`FLOAT4`), `DOUBLE PRECISION` (`FLOAT8`), `NUMERIC` / `DECIMAL` | `float` |
 | `TEXT`, `VARCHAR`, `CHAR`, `UUID`, `ENUM` | `String` |
 | `BYTEA` | `PackedByteArray` |
-| `JSON`, `JSONB` | `Dictionary` / `Array` / temel tipler |
-| `TIMESTAMP`, `TIMESTAMPTZ`, `DATE`, `TIME` | ISO-8601 `String` (girişte Unix `int` de kabul edilir) |
+| `JSON`, `JSONB` | `Dictionary` / `Array` / primitives |
+| `TIMESTAMP`, `TIMESTAMPTZ`, `DATE`, `TIME` | ISO-8601 `String` (Unix `int` also accepted on input) |
 | `BOOL[]`, `INT2/4/8[]`, `FLOAT4/8[]`, `TEXT[]`, `UUID[]` | `Array` |
 
 ---
 
-## Kaynak Koddan Derleme (Geliştiriciler İçin)
+## Building from Source (For Contributors)
 
-Hazır binary dosyaları zaten depoda mevcuttur. Kütüphaneyi kendiniz derlemek isterseniz Rust `stable` kurulu olmalıdır:
+Prebuilt binaries are included in the repository and GitHub Releases. To build from source, install Rust `stable`:
 
 ```bash
-# Linux x86_64 için
+# Linux x86_64
 ./scripts/build_linux.sh
 
-# Windows x86_64 için (Linux'tan cross-compile veya Windows'ta native)
+# Windows x86_64
 ./scripts/build_windows.sh
 
-# Her ikisi birden
+# Both Linux & Windows
 ./scripts/build_all.sh
 ```
 
-Ayrıca `.github/workflows/build.yml` GitHub Actions iş akışı, her push veya tag için hem Linux hem Windows (MSVC) binary'lerini otomatik derleyip `GodotPostgreSQL-addon.zip` olarak paketler.
+The GitHub Actions workflow in `.github/workflows/build.yml` automatically compiles both Linux (`ubuntu-22.04`) and Windows (`windows-latest` MSVC) binaries and publishes ready-to-install releases on version tags (`v*`).
 
 ---
 
-## Lisans
+## License
 
-Bu proje [MIT Lisansı](LICENSE) altında dağıtılmaktadır.
+This project is licensed under the [MIT License](LICENSE).

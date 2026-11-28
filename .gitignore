@@ -16,6 +16,7 @@ Thumbs.db
 *.swp
 *.log
 
-# Local environment secrets (never commit DB passwords!)
+# Local environment secrets (never commit DB passwords or API keys!)
 .env
 *.env.local
+godot-store-api.txt
