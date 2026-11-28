@@ -4,7 +4,7 @@ version = "1.0.0"
 edition = "2021"
 license = "MIT"
 description = "High-performance asynchronous & synchronous PostgreSQL GDExtension for Godot 4 (GDScript) with connection pooling, transactions, TLS, and LISTEN/NOTIFY."
-repository = "https://github.com/yourusername/GodotPostgreSQL"
+repository = "https://github.com/mthnzbk/godot-postgresql"
 keywords = ["godot", "gdextension", "postgresql", "database", "gamedev"]
 
 [lib]
