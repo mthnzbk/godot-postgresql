@@ -1,0 +1,15 @@
+; Engine configuration file.
+; Open this repository directly in Godot 4.2+ to try the demo scenes,
+; or copy `addons/godot_postgresql/` into your own Godot project.
+
+config_version=5
+
+[application]
+
+config/name="GodotPostgreSQL Demo"
+run/main_scene="res://demo/main.tscn"
+config/features=PackedStringArray("4.2", "Forward Plus")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_postgresql/plugin.cfg")
