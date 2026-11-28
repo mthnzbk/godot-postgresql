@@ -23,11 +23,11 @@ Hem **Windows (x86_64)** hem de **Linux (x86_64)** üzerinde — **Editor**, **D
 
 ## Hızlı Kurulum (Hazır Binary ile)
 
-Derleme yapmanıza gerek yoktur. Derlenmiş Windows ve Linux binary dosyaları doğrudan `addons/godot_postgresql/bin/` içinde yer alır.
+Derleme yapmanıza gerek yoktur.
 
-### 1. Addon Klasörünü Kopyalayın
+### 1. Son Sürümü İndirin ve Projenize Çıkarın
 
-Bu depodaki `addons/godot_postgresql` klasörünü kendi Godot projenizin `addons/` dizinine kopyalayın:
+[Releases](https://github.com/mthnzbk/godot-postgresql/releases/latest) sayfasından **`GodotPostgreSQL-vX.Y.Z-addon.zip`** dosyasını indirin ve ZIP içeriğini Godot projenizin kök dizinine çıkarın (veya bu depodaki `addons/godot_postgresql` klasörünü doğrudan kopyalayın):
 
 ```text
 Projeniz/

@@ -1,4 +1,4 @@
-name: Build GDExtension Binaries
+name: Build & Release GDExtension Binaries
 
 on:
   push:
@@ -74,9 +74,11 @@ jobs:
           path: dist/windows/godot_postgresql.dll
 
   package-addon:
-    name: Package Ready-to-Use Addon ZIP
+    name: Package & Publish Release
     needs: [ build-linux, build-windows ]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -93,11 +95,53 @@ jobs:
           name: godot-postgresql-windows-x86_64
           path: addons/godot_postgresql/bin/windows
 
-      - name: Create addon archive
-        run: zip -r GodotPostgreSQL-addon.zip addons/godot_postgresql README.md LICENSE docs/
+      - name: Create ready-to-install addon archive and checksums
+        id: pkg
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+            ZIP_NAME="GodotPostgreSQL-${VERSION}-addon.zip"
+          else
+            ZIP_NAME="GodotPostgreSQL-addon.zip"
+          fi
 
-      - name: Upload Addon ZIP
+          mkdir -p release_assets
+          zip -r "release_assets/${ZIP_NAME}" addons/godot_postgresql README.md LICENSE docs/
+          cp addons/godot_postgresql/bin/linux/libgodot_postgresql.so release_assets/libgodot_postgresql.so
+          cp addons/godot_postgresql/bin/windows/godot_postgresql.dll release_assets/godot_postgresql.dll
+
+          (cd release_assets && sha256sum "${ZIP_NAME}" libgodot_postgresql.so godot_postgresql.dll > SHA256SUMS.txt)
+          cat release_assets/SHA256SUMS.txt
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Addon ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: GodotPostgreSQL-addon
-          path: GodotPostgreSQL-addon.zip
+          path: release_assets/${{ steps.pkg.outputs.zip_name }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "GodotPostgreSQL ${{ github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            ## GodotPostgreSQL ${{ github.ref_name }}
+
+            **Godot 4.2+ (GDScript)** için sıfır harici bağımlılıklı (**libpq / OpenSSL gerektirmez**) yerel PostgreSQL GDExtension sürümü.
+
+            ### Hızlı Kurulum (Binary)
+            1. Aşağıdaki **`${{ steps.pkg.outputs.zip_name }}`** dosyasını indirin.
+            2. ZIP içeriğini Godot projenizin kök dizinine çıkarın (`addons/godot_postgresql/` klasörü oluşur).
+            3. Godot Editor'ü yeniden başlatın — `PostgresClient`, `PostgresResult`, `PostgresTask`, `PostgresTransaction` ve `PostgresListener` sınıfları GDScript'te hemen kullanılabilir.
+
+            ### İçerik
+            - **Linux x86_64 (`libgodot_postgresql.so`)**: Ubuntu 22.04+ / Debian / Linux desktop & `--headless` dedicated server uyumlu
+            - **Windows x86_64 (`godot_postgresql.dll`)**: Native MSVC + statik CRT (ek DLL gerektirmez), desktop & `--headless` server uyumlu
+            - **Dokümantasyon**: `README.md` ve `docs/TUTORIAL.md`
+          files: |
+            release_assets/${{ steps.pkg.outputs.zip_name }}
+            release_assets/libgodot_postgresql.so
+            release_assets/godot_postgresql.dll
+            release_assets/SHA256SUMS.txt
