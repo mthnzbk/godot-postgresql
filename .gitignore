@@ -1,0 +1,21 @@
+# Rust build artifacts
+/rust/target/
+**/target/
+
+# Godot 4 generated caches
+.godot/
+demo/.godot/
+*.import
+*.uid
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
+
+# Local environment secrets (never commit DB passwords!)
+.env
+*.env.local

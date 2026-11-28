@@ -1,0 +1,7 @@
+# Ensure shell scripts always use LF line endings on Windows & Linux
+*.sh text eol=lf
+
+# Mark native GDExtension binaries as binary
+*.so binary
+*.dll binary
+*.dylib binary

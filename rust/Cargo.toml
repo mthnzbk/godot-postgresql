@@ -1,0 +1,40 @@
+[package]
+name = "godot_postgresql"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "High-performance asynchronous & synchronous PostgreSQL GDExtension for Godot 4 (GDScript) with connection pooling, transactions, TLS, and LISTEN/NOTIFY."
+repository = "https://github.com/yourusername/GodotPostgreSQL"
+keywords = ["godot", "gdextension", "postgresql", "database", "gamedev"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Godot 4 GDExtension bindings (api-4-2 ensures forward compatibility with Godot 4.2, 4.3, 4.4, 4.5, 4.6+)
+godot = { version = "0.5", features = ["api-4-2"] }
+
+# Async runtime & PostgreSQL driver (100% pure Rust - zero external libpq/OpenSSL DLL dependencies!)
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
+tokio-postgres = { version = "0.7", features = ["with-chrono-0_4", "with-serde_json-1", "with-uuid-1"] }
+deadpool-postgres = "0.14"
+
+# Pure-Rust TLS (rustls + ring) so Windows & Linux binaries are completely self-contained
+tokio-postgres-rustls = "0.13"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+rustls-pemfile = "2"
+
+# Rich PostgreSQL data types
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde_json = "1"
+uuid = "1"
+rust_decimal = { version = "1", features = ["db-tokio-postgres"] }
+futures-util = "0.3"
+parking_lot = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
