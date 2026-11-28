@@ -1,0 +1,103 @@
+name: Build GDExtension Binaries
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    name: Build Linux x86_64
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build release binary
+        run: cargo build --manifest-path rust/Cargo.toml --release --target x86_64-unknown-linux-gnu
+
+      - name: Package Linux binary
+        run: |
+          mkdir -p dist/linux
+          cp rust/target/x86_64-unknown-linux-gnu/release/libgodot_postgresql.so dist/linux/
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-postgresql-linux-x86_64
+          path: dist/linux/libgodot_postgresql.so
+
+  build-windows:
+    name: Build Windows x86_64 (MSVC)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build release binary (static CRT)
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: cargo build --manifest-path rust/Cargo.toml --release --target x86_64-pc-windows-msvc
+
+      - name: Package Windows binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/windows | Out-Null
+          Copy-Item rust/target/x86_64-pc-windows-msvc/release/godot_postgresql.dll dist/windows/
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-postgresql-windows-x86_64
+          path: dist/windows/godot_postgresql.dll
+
+  package-addon:
+    name: Package Ready-to-Use Addon ZIP
+    needs: [ build-linux, build-windows ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-postgresql-linux-x86_64
+          path: addons/godot_postgresql/bin/linux
+
+      - name: Download Windows binary
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-postgresql-windows-x86_64
+          path: addons/godot_postgresql/bin/windows
+
+      - name: Create addon archive
+        run: zip -r GodotPostgreSQL-addon.zip addons/godot_postgresql README.md LICENSE docs/
+
+      - name: Upload Addon ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GodotPostgreSQL-addon
+          path: GodotPostgreSQL-addon.zip
