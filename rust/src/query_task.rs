@@ -104,7 +104,12 @@ impl PostgresTask {
         };
 
         self.emitted = true;
-        self.signals().completed().emit(&res);
+        // Emit deferred so PostgresClient::process(&mut self) releases its Rust borrow
+        // before any awaited GDScript coroutine resumes and calls methods on PostgresClient.
+        self.base_mut().call_deferred(
+            "emit_signal",
+            &[StringName::from("completed").to_variant(), res.to_variant()],
+        );
         Some(res)
     }
 }

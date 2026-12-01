@@ -303,14 +303,26 @@ impl PostgresListener {
                 } => {
                     let ch = GString::from(channel.as_str());
                     let pl = GString::from(payload.as_str());
-                    self.signals()
-                        .notification_received()
-                        .emit(&ch, &pl, process_id);
+                    self.base_mut().call_deferred(
+                        "emit_signal",
+                        &[
+                            StringName::from("notification_received").to_variant(),
+                            ch.to_variant(),
+                            pl.to_variant(),
+                            process_id.to_variant(),
+                        ],
+                    );
                 }
                 ListenerEvent::Disconnected(reason) => {
                     self.cmd_tx = None;
                     let r = GString::from(reason.as_str());
-                    self.signals().disconnected().emit(&r);
+                    self.base_mut().call_deferred(
+                        "emit_signal",
+                        &[
+                            StringName::from("disconnected").to_variant(),
+                            r.to_variant(),
+                        ],
+                    );
                 }
             }
         }

@@ -576,7 +576,14 @@ impl PostgresClient {
         }
 
         for (msg, code) in errors_to_emit {
-            self.signals().query_error().emit(&msg, &code);
+            self.base_mut().call_deferred(
+                "emit_signal",
+                &[
+                    StringName::from("query_error").to_variant(),
+                    msg.to_variant(),
+                    code.to_variant(),
+                ],
+            );
         }
     }
 }

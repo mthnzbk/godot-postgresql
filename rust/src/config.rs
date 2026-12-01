@@ -4,7 +4,7 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod, Timeouts};
+use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod, Runtime, Timeouts};
 use godot::builtin::VarDictionary;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
@@ -320,6 +320,7 @@ pub fn build_pool(
     Pool::builder(mgr)
         .max_size(opts.max_pool_size)
         .timeouts(timeouts)
+        .runtime(Runtime::Tokio1)
         .build()
         .map_err(|e| format!("Failed to build PostgreSQL connection pool: {}", e))
 }
